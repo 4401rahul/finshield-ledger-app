@@ -37,14 +37,30 @@ pipeline {
                 '''
             }
         }
+
+        stage('Trivy SCA & Config Scan') {
+            steps {
+                sh '''
+                    trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL .
+                '''
+            }
+        }
+
+        stage('Trivy Image Security Gate') {
+            steps {
+                sh '''
+                    trivy image --exit-code 1 --severity CRITICAL ${IMAGE_NAME}:${BUILD_NUMBER}
+                '''
+            }
+        }
     }
 
     post {
         success {
-            echo "Pipeline succeeded for FinShield Ledger build #${BUILD_NUMBER}!"
+            echo "DevSecOps pipeline succeeded for FinShield Ledger build #${BUILD_NUMBER}!"
         }
         failure {
-            echo "Pipeline failed for FinShield Ledger build #${BUILD_NUMBER}. Check console logs."
+            echo "DevSecOps pipeline failed for FinShield Ledger build #${BUILD_NUMBER}. Check test or security gate logs."
         }
     }
 }
