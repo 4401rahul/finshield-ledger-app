@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: deployment
+metadata: 
+  name: finshield-ledger
+  namespace: finshield
+  labels:
+    app: finshield-ledger
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: finshield-ledger
+  template:
+    metadata:
+      labels:
+        app: finshield-ledger
+    spec:
+      containers:
+        - name: finshield-ledger
+          image: rahuljoshi4/finshield-ledger:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            
