@@ -8,6 +8,8 @@ pipeline {
 
     environment {
         IMAGE_NAME = "finshield-ledger"
+        SONAR_HOST_URL = "http://192.168.56.106:9000"
+        SONAR_PROJECT_KEY = "finshield-ledger"
     }
 
     stages {
@@ -51,6 +53,24 @@ pipeline {
                 sh '''
                     trivy image --exit-code 1 --severity CRITICAL ${IMAGE_NAME}:${BUILD_NUMBER}
                 '''
+            }
+        }
+
+        stage('SonarQube SAST Scan') {
+            steps {
+                withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
+                    sh '''
+                        docker run --rm \
+                          -e SONAR_HOST_URL="${SONAR_HOST_URL}" \
+                          -e SONAR_TOKEN="${SONAR_TOKEN}" \
+                          -v "$(pwd):/usr/src" \
+                          sonarsource/sonar-scanner-cli \
+                          -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                          -Dsonar.sources=app \
+                          -Dsonar.tests=tests \
+                          -Dsonar.python.version=3.12
+                    '''
+                }
             }
         }
     }
