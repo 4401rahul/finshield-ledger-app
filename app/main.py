@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, Field
@@ -28,6 +28,16 @@ LEDGER_VOLUME = Counter(
     "Cumulative transaction amount by type",
     ["entry_type"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 class LedgerEntryCreate(BaseModel):
@@ -60,6 +70,12 @@ ENTRIES: list[LedgerEntry] = [
         created_at=datetime.now(timezone.utc).isoformat(),
     ),
 ]
+
+
+@app.get("/")
+def root() -> dict[str, str]:
+    REQUEST_COUNT.labels(method="GET", endpoint="/", status="200").inc()
+    return {"service": "finshield-ledger", "status": "running", "docs": "/docs"}
 
 
 @app.get("/health")
